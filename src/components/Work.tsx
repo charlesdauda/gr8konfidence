@@ -17,6 +17,15 @@ const asUrls = (m: Record<string, unknown>) => m as Record<string, string>;
 const FULL = asUrls(
   import.meta.glob("../assets/images/*.webp", { eager: true, query: "?url", import: "default" }),
 );
+const THUMB_JPEGS = asUrls(
+  import.meta.glob("../assets/images/covers/thumb*.jpeg", { eager: true, query: "?url", import: "default" }),
+);
+const FILMS = asUrls(
+  import.meta.glob("../assets/images/film*.jpeg", { eager: true, query: "?url", import: "default" }),
+);
+const STREAMS = asUrls(
+  import.meta.glob("../assets/images/stream*.jpeg", { eager: true, query: "?url", import: "default" }),
+);
 const COVERS = asUrls(
   import.meta.glob("../assets/images/covers/*.webp", { eager: true, query: "?url", import: "default" }),
 );
@@ -24,16 +33,21 @@ const THUMBS = asUrls(
   import.meta.glob("../assets/images/thumbs/*.webp", { eager: true, query: "?url", import: "default" }),
 );
 
-/** Collects files named like logo1, logo2 ... in number order. */
+/** Collects numbered image files in numeric order. */
 const pick = (map: Record<string, string>, prefix: string) =>
   Object.entries(map)
     .map(([path, url]) => {
-      const m = path.match(/\/([A-Za-z]+)(\d+)\.webp$/);
-      return m && m[1] === prefix ? { n: Number(m[2]), url } : null;
+      const m = path.match(/\/([A-Za-z]+)(\d+)\.(webp|jpeg)$/);
+      return m && m[1] === prefix ? { n: Number(m[2]), format: m[3], url } : null;
     })
-    .filter((x): x is { n: number; url: string } => x !== null)
-    .sort((a, b) => a.n - b.n)
+    .filter((x): x is { n: number; format: string; url: string } => x !== null)
+    .sort((a, b) => a.n - b.n || (a.format === b.format ? 0 : a.format === "webp" ? -1 : 1))
+    .filter((image, index, images) => index === 0 || image.n !== images[index - 1].n)
     .map((x) => x.url);
+
+const FLYER_JPEGS = asUrls(
+  import.meta.glob("../assets/images/flyer*.jpeg", { eager: true, query: "?url", import: "default" }),
+);
 
 const group = (prefix: string) => ({
   full: pick(FULL, prefix),
@@ -41,17 +55,21 @@ const group = (prefix: string) => ({
   thumbs: pick(THUMBS, prefix),
 });
 
-const LOGOS = group("logo");
 const FLYERS = group("flyer");
+const FLYER_IMAGES = pick({ ...FULL, ...FLYER_JPEGS }, "flyer");
 const STREAMERS = group("streamer");
+const STREAM_IMAGES = pick(STREAMS, "stream");
+const STREAMER_IMAGES = [...STREAM_IMAGES, ...STREAMERS.full];
 const POSTERS = group("poster");
 const THUMBNAILS = group("thumb");
+const AI_FILMS = [...new Set(pick(FILMS, "film"))];
+const THUMBNAIL_IMAGES = pick({ ...FULL, ...THUMB_JPEGS }, "thumb");
 
 const LABEL = "Selected work";
 const HEADLINE_ONE = "Designs that";
 const HEADLINE_TWO = "speak for themselves.";
 const INTRO =
-  "A look at the logos, flyers, stream visuals, posters and thumbnails I've created. Pick a category to browse the full collection.";
+  "A look at the flyers, AI films, stream visuals and thumbnails I've created. Pick a category to browse the full collection.";
 
 const AUTOPLAY_DELAY = 3200;
 
@@ -63,9 +81,8 @@ type Category = {
   images: string[];
   thumbs: string[];
   cover?: string;
-  /** "cover" fills the card, "contain" shows the whole image (logos), "landscape" shows a
-   *  wide image whole on phones/tablets and fills the card on desktop (thumbnails). */
-  fit: "cover" | "contain" | "landscape";
+  /** "landscape" shows a wide image whole on phones/tablets and fills the card on desktop. */
+  fit: "cover" | "landscape";
   /** Grid width on desktop. */
   span: string;
   glow: string; // placeholder tint when there is no cover yet
@@ -73,60 +90,48 @@ type Category = {
 
 const CATEGORIES: Category[] = [
   {
-    id: "logos",
-    title: "Logo designs",
-    subtitle: "Brand identity",
-    folder: "src/assets/images/work/logos",
-    images: LOGOS.full,
-    thumbs: LOGOS.thumbs,
-    cover: LOGOS.covers[0],
-    fit: "contain",
-    span: "lg:col-span-4",
-    glow: "glow-green-strong",
-  },
-  {
     id: "flyers",
     title: "Flyers",
     subtitle: "Print & digital promos",
     folder: "src/assets/images/work/flyers",
-    images: FLYERS.full,
-    thumbs: FLYERS.thumbs,
-    cover: FLYERS.covers[0],
+    images: [...FLYER_IMAGES, ...POSTERS.full],
+    thumbs: [...FLYERS.thumbs, ...POSTERS.thumbs],
+    cover: FLYERS.covers[0] ?? FLYER_IMAGES[0],
     fit: "cover",
     span: "lg:col-span-4",
     glow: "glow-blue",
+  },
+  {
+    id: "ai-filmmaking",
+    title: "AI Filmmaking",
+    subtitle: "AI-generated films",
+    folder: "src/assets/images",
+    images: AI_FILMS,
+    thumbs: [],
+    cover: AI_FILMS[0],
+    fit: "landscape",
+    span: "lg:col-span-8",
+    glow: "glow-green-strong",
   },
   {
     id: "streamers",
     title: "Streamer designs",
     subtitle: "Overlays, banners & branding",
     folder: "src/assets/images/work/streamers",
-    images: STREAMERS.full,
-    thumbs: STREAMERS.thumbs,
-    cover: STREAMERS.covers[0],
+    images: STREAMER_IMAGES,
+    thumbs: [],
+    cover: STREAM_IMAGES[0] ?? STREAMERS.covers[0],
     fit: "cover",
     span: "lg:col-span-4",
     glow: "glow-blue",
-  },
-  {
-    id: "posters",
-    title: "Posters",
-    subtitle: "Events & campaigns",
-    folder: "src/assets/images/work/posters",
-    images: POSTERS.full,
-    thumbs: POSTERS.thumbs,
-    cover: POSTERS.covers[0],
-    fit: "cover",
-    span: "lg:col-span-4",
-    glow: "glow-green-strong",
   },
   {
     id: "thumbnails",
     title: "Thumbnails",
     subtitle: "Video & content thumbnails",
     folder: "src/assets/images",
-    images: THUMBNAILS.full,
-    thumbs: THUMBNAILS.thumbs,
+    images: THUMBNAIL_IMAGES,
+    thumbs: [],
     cover: THUMBNAILS.covers[0],
     fit: "landscape",
     span: "lg:col-span-8",
@@ -173,7 +178,6 @@ function useIsDesktop() {
 
 const IMAGE_FIT: Record<Category["fit"], string> = {
   cover: "object-cover",
-  contain: "object-contain px-10 pb-28 pt-20 sm:px-14",
   // Wide images stay fully visible on phones/tablets, then fill the wide desktop card.
   landscape: "object-contain px-4 pb-28 pt-20 sm:px-6 lg:object-cover lg:p-0",
 };
@@ -382,7 +386,7 @@ export default function Work() {
 
         {/* Categories */}
         {isDesktop ? (
-          /* Desktop: 3 cards on top, then posters + a wide thumbnails card. */
+          /* Desktop: each row pairs a standard card with a wide card. */
           <motion.div
             key="desktop-grid"
             variants={container}
