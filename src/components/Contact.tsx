@@ -219,7 +219,6 @@ export default function Contact() {
             {INTRO}
           </motion.p>
 
-          {/* Email */}
           <motion.div variants={fadeUp} className="mt-10">
             <p className="font-oswald text-xs uppercase tracking-[0.2em] text-white/50">
               Email me directly
@@ -238,7 +237,6 @@ export default function Contact() {
             </a>
           </motion.div>
 
-          {/* Details */}
           <motion.dl
             variants={fadeUp}
             className="mt-8 grid max-w-md grid-cols-2 gap-6 border-t border-white/10 pt-6"
@@ -257,7 +255,6 @@ export default function Contact() {
             </div>
           </motion.dl>
 
-          {/* Socials */}
           <motion.div variants={fadeUp} className="mt-10">
             <p className="font-oswald text-xs uppercase tracking-[0.2em] text-white/50">
               Find me online
@@ -281,7 +278,6 @@ export default function Contact() {
           </motion.div>
         </motion.div>
 
-        {/* ───────── Right: form ───────── */}
         <motion.div
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -382,10 +378,9 @@ export default function Contact() {
                 </Field>
               </div>
 
-              {/* Honeypot (hidden from people) */}
               <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
                 <label htmlFor="company">Company</label>
-                <input id="company" name="company" type="text" tabIndex={-1} autoComplete="off" />
+                <input id="company" name="company" type="text" tabIndex={-1} autoComplete="off"/>
               </div>
             </div>
 

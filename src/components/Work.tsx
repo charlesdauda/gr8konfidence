@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   AnimatePresence,
   motion,
+  useInView,
   type Variants,
 } from "framer-motion";
-import WorkLightbox from "./WorkLightbox"
+import { Swiper, SwiperSlide } from "swiper/react";
+import { A11y, Autoplay, Keyboard } from "swiper/modules";
+import type SwiperCore from "swiper";
+import "swiper/css";
+import WorkLightbox from "./WorkLightbox";
 
+/* Images: run `node scripts/optimize-images.mjs` once. It creates small .webp
+   copies of your PNGs, and these globs pick them up automatically. */
 const asUrls = (m: Record<string, unknown>) => m as Record<string, string>;
 const FULL = asUrls(
   import.meta.glob("../assets/images/*.webp", { eager: true, query: "?url", import: "default" }),
@@ -17,6 +24,7 @@ const THUMBS = asUrls(
   import.meta.glob("../assets/images/thumbs/*.webp", { eager: true, query: "?url", import: "default" }),
 );
 
+/** Collects files named like logo1, logo2 ... in number order. */
 const pick = (map: Record<string, string>, prefix: string) =>
   Object.entries(map)
     .map(([path, url]) => {
@@ -37,12 +45,15 @@ const LOGOS = group("logo");
 const FLYERS = group("flyer");
 const STREAMERS = group("streamer");
 const POSTERS = group("poster");
+const THUMBNAILS = group("thumb");
 
 const LABEL = "Selected work";
 const HEADLINE_ONE = "Designs that";
 const HEADLINE_TWO = "speak for themselves.";
 const INTRO =
-  "A look at the logos, flyers, stream visuals and posters I've created. Pick a category to browse the full collection.";
+  "A look at the logos, flyers, stream visuals, posters and thumbnails I've created. Pick a category to browse the full collection.";
+
+const AUTOPLAY_DELAY = 3200;
 
 type Category = {
   id: string;
@@ -52,8 +63,12 @@ type Category = {
   images: string[];
   thumbs: string[];
   cover?: string;
-  span: string; 
-  glow: string; 
+  /** "cover" fills the card, "contain" shows the whole image (logos), "landscape" shows a
+   *  wide image whole on phones/tablets and fills the card on desktop (thumbnails). */
+  fit: "cover" | "contain" | "landscape";
+  /** Grid width on desktop. */
+  span: string;
+  glow: string; // placeholder tint when there is no cover yet
 };
 
 const CATEGORIES: Category[] = [
@@ -65,7 +80,8 @@ const CATEGORIES: Category[] = [
     images: LOGOS.full,
     thumbs: LOGOS.thumbs,
     cover: LOGOS.covers[0],
-    span: "md:col-span-5",
+    fit: "contain",
+    span: "lg:col-span-4",
     glow: "glow-green-strong",
   },
   {
@@ -76,7 +92,8 @@ const CATEGORIES: Category[] = [
     images: FLYERS.full,
     thumbs: FLYERS.thumbs,
     cover: FLYERS.covers[0],
-    span: "md:col-span-7",
+    fit: "cover",
+    span: "lg:col-span-4",
     glow: "glow-blue",
   },
   {
@@ -87,7 +104,8 @@ const CATEGORIES: Category[] = [
     images: STREAMERS.full,
     thumbs: STREAMERS.thumbs,
     cover: STREAMERS.covers[0],
-    span: "md:col-span-7",
+    fit: "cover",
+    span: "lg:col-span-4",
     glow: "glow-blue",
   },
   {
@@ -98,10 +116,25 @@ const CATEGORIES: Category[] = [
     images: POSTERS.full,
     thumbs: POSTERS.thumbs,
     cover: POSTERS.covers[0],
-    span: "md:col-span-5",
+    fit: "cover",
+    span: "lg:col-span-4",
     glow: "glow-green-strong",
   },
+  {
+    id: "thumbnails",
+    title: "Thumbnails",
+    subtitle: "Video & content thumbnails",
+    folder: "src/assets/images",
+    images: THUMBNAILS.full,
+    thumbs: THUMBNAILS.thumbs,
+    cover: THUMBNAILS.covers[0],
+    fit: "landscape",
+    span: "lg:col-span-8",
+    glow: "glow-blue",
+  },
 ];
+
+/* ───────────── Motion ───────────── */
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -120,72 +153,181 @@ const lineReveal: Variants = {
   show: { y: 0, transition: { duration: 1, ease } },
 };
 
-function WorkCard({ category, onOpen }: { category: Category; onOpen: () => void }) {
-  const { id, title, subtitle, cover, span, glow } = category;
-  const isPortraitPreview = id === "streamers" || id === "posters";
+/* ───────────── Helpers ───────────── */
 
-  return (
-    <motion.div variants={fadeUp} className={span}>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={`Open ${title} gallery`}
-        className={`group relative isolate block w-full cursor-pointer overflow-hidden rounded-lg border border-white/10 bg-neutral-950 text-left ${
-          isPortraitPreview
-            ? "h-112 sm:h-136 lg:h-168"
-            : "h-72 sm:h-80 lg:h-96"
-        }`}
-      >
-        {cover ? (
-          <img
-            src={cover}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-            className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-1200 ease-out group-hover:scale-105"
-          />
-        ) : (
-          <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden bg-neutral-950">
-            <div className={`absolute -right-16 -top-16 h-80 w-80 ${glow}`} />
-            <span className="absolute -bottom-4 right-4 select-none font-gothic text-[9rem] uppercase leading-none text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.1)] sm:text-[11rem]">
-              {title.split(" ")[0]}
-            </span>
-          </div>
-        )}
-
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 bg-linear-to-b from-black/50 via-black/10 to-black/45 transition-colors duration-700 group-hover:from-black/35 group-hover:to-black/25"
-        />
-
-        {/* Text */}
-        <div className="absolute inset-x-0 top-0 p-5 sm:p-7">
-          <h3 className="font-oswald text-xl font-normal uppercase tracking-wide text-white sm:text-2xl">
-            {title}
-          </h3>
-          <p className="mt-1 text-sm text-white/60">{subtitle}</p>
-        </div>
-      </button>
-    </motion.div>
+/** True from 1024px up. Only one layout is mounted at a time, which keeps phones light. */
+const DESKTOP_QUERY = "(min-width: 1024px)";
+function useIsDesktop() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mq = window.matchMedia(DESKTOP_QUERY);
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false,
   );
 }
+
+/* ───────────── Card ───────────── */
+
+const IMAGE_FIT: Record<Category["fit"], string> = {
+  cover: "object-cover",
+  contain: "object-contain px-10 pb-28 pt-20 sm:px-14",
+  // Wide images stay fully visible on phones/tablets, then fill the wide desktop card.
+  landscape: "object-contain px-4 pb-28 pt-20 sm:px-6 lg:object-cover lg:p-0",
+};
+
+function WorkCard({ category, onOpen }: { category: Category; onOpen: () => void }) {
+  const { title, subtitle, cover, images, fit, glow } = category;
+  const count = images.length;
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Open ${title} gallery`}
+      className="group relative isolate block h-full w-full cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-neutral-950 text-left transition-colors duration-500 hover:border-green/50"
+    >
+      {/* Cover image or placeholder */}
+      {cover ? (
+        <img
+          src={cover}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className={`absolute inset-0 -z-10 h-full w-full transition-transform duration-1200 ease-out group-hover:scale-105 ${IMAGE_FIT[fit]}`}
+        />
+      ) : (
+        <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden bg-neutral-950">
+          <div className={`absolute -right-16 -top-16 h-80 w-80 ${glow}`} />
+        </div>
+      )}
+
+      {/* Readability gradient */}
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/15 to-black/50 transition-opacity duration-700 group-hover:opacity-90"
+      />
+
+      {/* Piece count */}
+      <div className="absolute inset-x-0 top-0 flex justify-end p-5 sm:p-6">
+        <span className="rounded-full border border-white/20 bg-black/60 px-3 py-1.5 font-oswald text-[0.68rem] uppercase tracking-[0.18em] text-white/80">
+          {count > 0 ? `${count} ${count === 1 ? "piece" : "pieces"}` : "Coming soon"}
+        </span>
+      </div>
+
+      {/* Title */}
+      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+        <h3 className="font-anton text-[1.7rem] uppercase leading-[1.02] tracking-wide text-white sm:text-3xl">
+          {title}
+        </h3>
+        <p className="mt-2 truncate font-oswald text-xs uppercase tracking-[0.18em] text-white/60 sm:text-[0.8rem]">
+          {subtitle}
+        </p>
+      </div>
+    </button>
+  );
+}
+
+/* ───────────── Mobile / tablet carousel ───────────── */
+
+function WorkCarousel({
+  paused,
+  onOpen,
+}: {
+  paused: boolean;
+  onOpen: (id: string) => void;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [swiper, setSwiper] = useState<SwiperCore | null>(null);
+  const [current, setCurrent] = useState(0);
+  const inView = useInView(wrapRef, { amount: 0.3 });
+
+  const [reduceMotion] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+
+  // Auto-swipe only while the carousel is on screen and no gallery is open.
+  useEffect(() => {
+    if (!swiper || swiper.destroyed || !swiper.autoplay || reduceMotion) return;
+    if (inView && !paused) swiper.autoplay.start();
+    else swiper.autoplay.stop();
+  }, [inView, paused, swiper, reduceMotion]);
+
+  return (
+    <div ref={wrapRef}>
+      <Swiper
+        modules={[Autoplay, Keyboard, A11y]}
+        onSwiper={setSwiper}
+        onSlideChange={(s) => setCurrent(s.realIndex)}
+        loop
+        grabCursor
+        speed={800}
+        keyboard={{ enabled: true }}
+        autoplay={
+          reduceMotion
+            ? false
+            : { delay: AUTOPLAY_DELAY, disableOnInteraction: false, pauseOnMouseEnter: true }
+        }
+        breakpoints={{
+          0: { slidesPerView: 1.12, spaceBetween: 14 },
+          640: { slidesPerView: 2.1, spaceBetween: 18 },
+        }}
+        a11y={{ prevSlideMessage: "Previous category", nextSlideMessage: "Next category" }}
+      >
+        {CATEGORIES.map((category) => (
+          <SwiperSlide key={category.id} style={{ height: "auto" }}>
+            <div className="h-108 sm:h-120">
+              <WorkCard category={category} onOpen={() => onOpen(category.id)} />
+            </div>
+          </SwiperSlide>
+        ))}
+      </Swiper>
+
+      {/* Progress pills */}
+      <div className="mt-7 flex items-center justify-center gap-2">
+        {CATEGORIES.map((category, i) => (
+          <button
+            key={category.id}
+            type="button"
+            aria-label={`Go to ${category.title}`}
+            aria-current={i === current}
+            onClick={() => swiper?.slideToLoop(i)}
+            className={`h-1.5 rounded-full transition-all duration-500 ${
+              i === current ? "w-8 bg-green" : "w-1.5 bg-white/25"
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ───────────── Section ───────────── */
 
 export default function Work() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = CATEGORIES.find((c) => c.id === activeId) ?? null;
+  const isDesktop = useIsDesktop();
 
   return (
     <section
       id="work"
       className="relative isolate overflow-hidden bg-black py-20 sm:py-28 lg:py-36"
     >
+      {/* Oversized outlined word */}
       <div
         aria-hidden
         className="pointer-events-none absolute right-[-3%] top-6 -z-10 select-none font-gothic text-[clamp(8rem,28vw,26rem)] uppercase leading-none text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.05)]"
       >
         Work
       </div>
+
+      {/* Soft brand glow */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute left-[-10%] top-[30%] h-[55vmin] w-[55vmin] glow-blue" />
         <div className="absolute bottom-[-5%] right-[-10%] h-[50vmin] w-[50vmin] glow-green" />
@@ -238,23 +380,43 @@ export default function Work() {
           </motion.p>
         </motion.div>
 
-        <motion.div
-          variants={container}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-8% 0px" }}
-          className="mt-12 grid grid-cols-1 gap-4 sm:mt-16 sm:gap-5 md:grid-cols-12"
-        >
-          {CATEGORIES.map((category) => (
-            <WorkCard
-              key={category.id}
-              category={category}
-              onOpen={() => setActiveId(category.id)}
-            />
-          ))}
-        </motion.div>
+        {/* Categories */}
+        {isDesktop ? (
+          /* Desktop: 3 cards on top, then posters + a wide thumbnails card. */
+          <motion.div
+            key="desktop-grid"
+            variants={container}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-8% 0px" }}
+            className="mt-16 grid grid-cols-12 gap-5"
+          >
+            {CATEGORIES.map((category) => (
+              <motion.div
+                key={category.id}
+                variants={fadeUp}
+                className={`${category.span} h-112 xl:h-128`}
+              >
+                <WorkCard category={category} onOpen={() => setActiveId(category.id)} />
+              </motion.div>
+            ))}
+          </motion.div>
+        ) : (
+          /* Phone + tablet: auto-swiping carousel. */
+          <motion.div
+            key="mobile-carousel"
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-8% 0px" }}
+            transition={{ duration: 1, ease, delay: 0.1 }}
+            className="mt-12 sm:mt-16"
+          >
+            <WorkCarousel paused={activeId !== null} onOpen={setActiveId} />
+          </motion.div>
+        )}
       </div>
 
+      {/* Lightbox */}
       <AnimatePresence>
         {active && (
           <WorkLightbox
