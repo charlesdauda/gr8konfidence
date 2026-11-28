@@ -144,6 +144,8 @@ export default function WorkLightbox({ title, subtitle, images, thumbs, folderHi
                         alt={`${title} ${i + 1}`}
                         draggable={false}
                         decoding="async"
+                        loading={i === index ? "eager" : "lazy"}
+                        fetchPriority={i === index ? "high" : "auto"}
                         className="select-none rounded-md object-contain shadow-2xl shadow-black/60"
                       />
                     )}

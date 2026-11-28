@@ -11,20 +11,10 @@ import type SwiperCore from "swiper";
 import "swiper/css";
 import WorkLightbox from "./WorkLightbox";
 
-/* Images: run `node scripts/optimize-images.mjs` once. It creates small .webp
-   copies of your PNGs, and these globs pick them up automatically. */
+/* Run `npm run optimize:images` to generate the full, cover, and thumbnail WebPs. */
 const asUrls = (m: Record<string, unknown>) => m as Record<string, string>;
 const FULL = asUrls(
   import.meta.glob("../assets/images/*.webp", { eager: true, query: "?url", import: "default" }),
-);
-const THUMB_JPEGS = asUrls(
-  import.meta.glob("../assets/images/covers/thumb*.jpeg", { eager: true, query: "?url", import: "default" }),
-);
-const FILMS = asUrls(
-  import.meta.glob("../assets/images/film*.jpeg", { eager: true, query: "?url", import: "default" }),
-);
-const STREAMS = asUrls(
-  import.meta.glob("../assets/images/stream*.jpeg", { eager: true, query: "?url", import: "default" }),
 );
 const COVERS = asUrls(
   import.meta.glob("../assets/images/covers/*.webp", { eager: true, query: "?url", import: "default" }),
@@ -45,10 +35,6 @@ const pick = (map: Record<string, string>, prefix: string) =>
     .filter((image, index, images) => index === 0 || image.n !== images[index - 1].n)
     .map((x) => x.url);
 
-const FLYER_JPEGS = asUrls(
-  import.meta.glob("../assets/images/flyer*.jpeg", { eager: true, query: "?url", import: "default" }),
-);
-
 const group = (prefix: string) => ({
   full: pick(FULL, prefix),
   covers: pick(COVERS, prefix),
@@ -56,14 +42,16 @@ const group = (prefix: string) => ({
 });
 
 const FLYERS = group("flyer");
-const FLYER_IMAGES = pick({ ...FULL, ...FLYER_JPEGS }, "flyer");
+const FLYER_IMAGES = FLYERS.full;
 const STREAMERS = group("streamer");
-const STREAM_IMAGES = pick(STREAMS, "stream");
+const STREAM_IMAGES = pick(FULL, "stream");
 const STREAMER_IMAGES = [...STREAM_IMAGES, ...STREAMERS.full];
+const STREAMER_THUMBS = [...pick(THUMBS, "stream"), ...STREAMERS.thumbs];
 const POSTERS = group("poster");
 const THUMBNAILS = group("thumb");
-const AI_FILMS = [...new Set(pick(FILMS, "film"))];
-const THUMBNAIL_IMAGES = pick({ ...FULL, ...THUMB_JPEGS }, "thumb");
+const AI_FILMS = pick(FULL, "film");
+const AI_FILM_THUMBS = pick(THUMBS, "film");
+const THUMBNAIL_IMAGES = THUMBNAILS.full;
 
 const LABEL = "Selected work";
 const HEADLINE_ONE = "Designs that";
@@ -107,7 +95,7 @@ const CATEGORIES: Category[] = [
     subtitle: "AI-generated films",
     folder: "src/assets/images",
     images: AI_FILMS,
-    thumbs: [],
+    thumbs: AI_FILM_THUMBS,
     cover: AI_FILMS[0],
     fit: "landscape",
     span: "lg:col-span-8",
@@ -119,7 +107,7 @@ const CATEGORIES: Category[] = [
     subtitle: "Overlays, banners & branding",
     folder: "src/assets/images/work/streamers",
     images: STREAMER_IMAGES,
-    thumbs: [],
+    thumbs: STREAMER_THUMBS,
     cover: STREAM_IMAGES[0] ?? STREAMERS.covers[0],
     fit: "cover",
     span: "lg:col-span-4",
