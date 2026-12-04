@@ -9,7 +9,6 @@ import {
   Clapperboard,
   Compass,
   Fingerprint,
-  Megaphone,
   MonitorSmartphone,
   Palette,
   type LucideIcon,
@@ -47,11 +46,11 @@ const SERVICES: Service[] = [
     icon: Fingerprint,
   },
   {
-    title: "Campaigns",
+    title: "AI Movie Creation",
     description:
-      "Big ideas, built to travel. Integrated campaigns that capture attention and move people to act.",
-    items: ["Campaign concepts", "Social & digital", "Launch creative"],
-    icon: Megaphone,
+      "Cinematic AI-generated films that turn bold ideas into visual stories built to captivate.",
+    items: ["AI film production", "Visual storytelling", "Concept-to-screen"],
+    icon: Clapperboard,
   },
   {
     title: "Motion & Video",

@@ -18,27 +18,32 @@ const HEADLINE_ONE = "I turn ideas into";
 const HEADLINE_TWO = "brands people remember.";
 
 const PARAGRAPHS = [
-  "I'm a creative director with over a decade of experience shaping brands, campaigns and digital products for startups, agencies and global names. I lead with a simple belief: great design is clear thinking made visible.",
-  "My work sits where strategy meets craft. I guide teams from the first sketch to the final launch, keeping every decision tied to a bigger idea, so the result feels sharp, human and unmistakably yours.",
+  "I'm Emmanuel Obiri Odame popularly known as gr8.konfidence, a Ghanaian IT professional and multidisciplinary creative director holding a Diploma and BSc in Information Technology.",
+  "My work sits at the intersection of technology and visual media-combining hands-on experience in responsive web development, user-centred Ul design, and IT support with graphic design, photography, videography, and brand strategy.",
+  "Leveraging generative Al tools, prompt engineering, Adobe Premiere Pro, and After Effects, I build intuitive digital interfaces while producing Al-driven films, music videos, and social media content.",
+  "Dependable and detail-oriented, I focus on applying emerging technologies to solve practical problems and shape standout online presences for brands and talent."
 ];
 
 const STATS = [
-  { value: 10, suffix: "+", label: "Years of experience" },
-  { value: 1200, suffix: "+", label: "Projects delivered" },
+  { value: 6, suffix: "+", label: "Years of experience" },
+  { value: 4000, suffix: "+", label: "Projects delivered" },
   { value: 300, suffix: "+", label: "Brands elevated" },
   { value: 900, suffix: "+", label: "Recommendations" },
 ];
 
 const DISCIPLINES = [
-  "Art Direction",
-  "Brand Identity",
-  "Campaigns",
   "Graphic Design",
-  "Motion Graphics",
-  "Web Design",
-  "Logo Creation",
-  "AI Movie Creation",
-  "Creative Strategy",
+  "Creative Direction",
+  "Social Media Management",
+  "Shape Brands",
+  "Music Video Direction",
+  "Content Creation",
+  "Talent Management",
+  "Video Editing",
+  "AI Filmmaking",
+  "Prompt Engineering",
+  "Videography",
+  "Photography",
 ];
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1];

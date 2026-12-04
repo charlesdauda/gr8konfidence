@@ -37,14 +37,18 @@ const SOCIALS: Social[] = [
 ];
 
 const PROJECT_TYPES = [
-  "Brand identity",
-  "Website design",
-  "Campaign",
-  "Logo design",
-  "Motion & video",
-  "Art direction",
-  "Creative strategy",
-  "Something else",
+  "Graphic Design",
+  "Creative Direction",
+  "Social Media Management",
+  "Shape Brands",
+  "Music Video Direction",
+  "Content Creation",
+  "Talent Management",
+  "Video Editing",
+  "AI Filmmaking",
+  "Prompt Engineering",
+  "Videography",
+  "Photography",
 ];
 
 const BUDGETS = [

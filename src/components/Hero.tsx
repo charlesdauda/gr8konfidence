@@ -11,13 +11,13 @@ const LINE_TWO = "directed";
 const LINE_THREE = "with purpose.";
 
 const DESCRIPTION =
-  "I shape brands, campaigns and digital experiences that feel unmistakably human, blending artistic instinct with strategic clarity to leave a lasting impression.";
+  "I’m a multidisciplinary creative director, visual producer, and talent manager who builds standout online presences through graphic design, photography, music video direction, AI filmmaking, and strategic social media management.";
 
 const CTA = {
   label: "Download CV",
   href: "/Emmanuel_Obiri_Odame_CV.pdf",
 };
-const TICKER = ["Art Direction", "Branding", "Campaigns", "Motion", "Web Design", "Strategy"];
+const TICKER = ["Art Direction", "Branding", "Motion", "Web Design", "Strategy"];
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1];
 

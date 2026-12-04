@@ -45,8 +45,22 @@ const FLYERS = group("flyer");
 const FLYER_IMAGES = FLYERS.full;
 const STREAMERS = group("streamer");
 const STREAM_IMAGES = pick(FULL, "stream");
-const STREAMER_IMAGES = [...STREAM_IMAGES, ...STREAMERS.full];
-const STREAMER_THUMBS = [...pick(THUMBS, "stream"), ...STREAMERS.thumbs];
+const STREAMER_TWO = Object.entries(FULL).find(([path]) =>
+  path.endsWith("/streamer2.webp"),
+)?.[1];
+const STREAMER_TWO_THUMB = Object.entries(THUMBS).find(([path]) =>
+  path.endsWith("/streamer2.webp"),
+)?.[1];
+const STREAMER_IMAGES = [
+  ...(STREAMER_TWO ? [STREAMER_TWO] : []),
+  ...STREAM_IMAGES,
+  ...STREAMERS.full.filter((image) => image !== STREAMER_TWO),
+];
+const STREAMER_THUMBS = [
+  ...(STREAMER_TWO_THUMB ? [STREAMER_TWO_THUMB] : []),
+  ...pick(THUMBS, "stream"),
+  ...STREAMERS.thumbs.filter((image) => image !== STREAMER_TWO_THUMB),
+];
 const POSTERS = group("poster");
 const THUMBNAILS = group("thumb");
 const AI_FILMS = pick(FULL, "film");
@@ -108,7 +122,7 @@ const CATEGORIES: Category[] = [
     folder: "src/assets/images/work/streamers",
     images: STREAMER_IMAGES,
     thumbs: STREAMER_THUMBS,
-    cover: STREAM_IMAGES[0] ?? STREAMERS.covers[0],
+    cover: STREAMER_TWO ?? STREAM_IMAGES[0] ?? STREAMERS.covers[0],
     fit: "cover",
     span: "lg:col-span-4",
     glow: "glow-blue",
